@@ -52,9 +52,11 @@ object AlarmCodec {
     private const val TRAILER_COUNT = 5
     private const val TRAILER_VALUE = 0x0C
 
+    const val EVANGELION_CHIME_ID = 1
+
     val CHIME_NAMES = listOf(
         "Classic Beep",
-        "Double Beep",
+        "Cruel Angel's Thesis",
         "Fast Pulse",
         "Rising Tone",
         "Retro Arpeggio",

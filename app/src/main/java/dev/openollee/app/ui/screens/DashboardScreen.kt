@@ -69,9 +69,11 @@ import dev.openollee.app.protocol.NameTagCodec
 import dev.openollee.app.protocol.RemoteWatchAction
 import dev.openollee.app.protocol.WeekdayWorldTimeCodec
 import dev.openollee.app.ui.MainViewModel
+import dev.openollee.app.ui.theme.EvaWatchTelemetryDeck
 import dev.openollee.app.ui.theme.LcdBezel
 import dev.openollee.app.ui.theme.LcdScreenBg
 import dev.openollee.app.ui.theme.LcdScreenInk
+import dev.openollee.app.ui.theme.LocalAppDesignTheme
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -444,6 +446,17 @@ private fun RetroWatchPreviewCard(
     val backlightTint = watch.watchConfig.backlightColorArgb?.let { Color(it) }
         ?: MaterialTheme.colorScheme.primary
     val isConnected = watch.connectionState == BleConnectionState.CONNECTED
+
+    if (LocalAppDesignTheme.current.isEvangelion) {
+        EvaWatchTelemetryDeck(
+            watch = watch,
+            now = now,
+            onPairClick = onPairClick,
+            onReconnectClick = onReconnectClick,
+            onDisconnectClick = onDisconnectClick,
+        )
+        return
+    }
 
     Card(
         shape = RoundedCornerShape(20.dp),

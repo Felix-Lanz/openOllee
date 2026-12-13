@@ -247,4 +247,15 @@ class OlleeProtocolUnitTest {
         // Real FW 00.01.11 0x4E (GET_NAME_TAG) readback
         assertEquals("OLLEE ", NameTagCodec.parseReadback("OLLEE ".toByteArray(Charsets.US_ASCII)))
     }
+
+    @Test
+    fun chimeMelodies_synthesizesEvangelionIntroHook() {
+        assertEquals("Cruel Angel's Thesis", AlarmCodec.CHIME_NAMES[AlarmCodec.EVANGELION_CHIME_ID])
+        val totalBeats = ChimeMelodies.EVANGELION_INTRO_NOTES.sumOf { it.beats }
+        assertEquals(16.0, totalBeats, 1e-6) // 4 complete 4/4 bars
+
+        val pcm = ChimeMelodies.synthesizePiezoPcm()
+        assertTrue("Expected > 100k PCM samples for 4-bar 128 BPM melody", pcm.size > 100_000)
+        assertTrue("Expected non-silent waveform", pcm.any { it.toInt() != 0 })
+    }
 }

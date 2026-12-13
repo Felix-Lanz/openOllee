@@ -346,7 +346,7 @@ DEFAULT_HOURLY_HOURS_MASK = 0x0FFFC0  # 06:00..19:00
 
 CHIME_NAMES = [
     "Classic Beep",
-    "Double Beep",
+    "Cruel Angel's Thesis",
     "Fast Pulse",
     "Rising Tone",
     "Retro Arpeggio",

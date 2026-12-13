@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.openollee.app.alerts.OlleeNotificationListener
 import dev.openollee.app.ble.LogDirection
+import dev.openollee.app.data.AppDesignTheme
 import dev.openollee.app.protocol.ForgeBridgeCodec
 import dev.openollee.app.protocol.OlleeTargets
 import dev.openollee.app.protocol.WatchConfigState
@@ -101,6 +102,7 @@ fun SettingsAndLabScreen(vm: MainViewModel) {
 @Composable
 private fun WatchSettingsTab(vm: MainViewModel) {
     val watch by vm.watchState.collectAsState()
+    val prefs by vm.userPrefs.collectAsState()
     var config by remember(watch.watchConfig) { mutableStateOf(watch.watchConfig) }
     var showRawBits by remember { mutableStateOf(false) }
 
@@ -127,6 +129,87 @@ private fun WatchSettingsTab(vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Spacer(Modifier.height(4.dp)) }
+
+        // App Design / Theme selector (Casio Retro vs Evangelion UI modes)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("App Design & Theme", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Switch between Casio Retro and NERV Evangelion FUI (inspired by ff.bio/ui/evangelion).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    AppDesignTheme.entries.forEach { option ->
+                        val selected = prefs.designTheme == option
+                        val previewColors = when (option) {
+                            AppDesignTheme.CASIO_DEFAULT -> listOf(Color(0xFF0B0F14), Color(0xFF38BDF8), Color(0xFF34D399))
+                            AppDesignTheme.EVA_ORIGINAL -> listOf(Color(0xFF060405), Color(0xFFF08724), Color(0xFF5EE39B), Color(0xFFE31C18))
+                            AppDesignTheme.EVA_MODERN -> listOf(Color(0xFF09090B), Color(0xFFD5B465), Color(0xFF5A69C4), Color(0xFFE0361C))
+                            AppDesignTheme.EVA_MONO -> listOf(Color(0xFF050505), Color(0xFFE5E5E5), Color(0xFF737373))
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(if (prefs.designTheme.isEvangelion) 2.dp else 10.dp))
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surface
+                                    },
+                                )
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                                    },
+                                    shape = RoundedCornerShape(if (prefs.designTheme.isEvangelion) 2.dp else 10.dp),
+                                )
+                                .clickable {
+                                    vm.prefs.update { it.copy(designTheme = option) }
+                                    vm.emitMessage("Theme set to ${option.label}")
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = option.label,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                )
+                                Text(
+                                    text = option.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                previewColors.forEach { swatch ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .background(swatch)
+                                            .border(0.75.dp, Color.White.copy(alpha = 0.5f)),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // Auto-sleep config (0x32 / 0x33)
         item {

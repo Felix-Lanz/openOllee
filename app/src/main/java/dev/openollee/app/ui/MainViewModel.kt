@@ -11,11 +11,13 @@ import dev.openollee.app.data.ActivitySampleEntity
 import dev.openollee.app.data.LocalNoteEntity
 import dev.openollee.app.data.TimerPresetEntity
 import dev.openollee.app.data.UserPreferences
+import dev.openollee.app.integrations.ChimeMelodyPlayer
 import dev.openollee.app.integrations.DataExporter
 import dev.openollee.app.integrations.HealthConnectAvailability
 import dev.openollee.app.integrations.NativeLocationHelper
 import dev.openollee.app.integrations.OpenMeteoClient
 import dev.openollee.app.integrations.WeatherSnapshot
+import dev.openollee.app.protocol.AlarmCodec
 import dev.openollee.app.protocol.RemoteWatchAction
 import dev.openollee.app.protocol.TimerStartMode
 import dev.openollee.app.protocol.WatchAlarmState
@@ -37,6 +39,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val prefs = app.preferences
     val healthConnect = app.healthConnect
     private val db = app.database
+    private val chimePlayer = ChimeMelodyPlayer()
 
     val watchState: StateFlow<WatchLiveState> = ble.watchState
     val discoveredWatches: StateFlow<List<DiscoveredWatch>> = ble.discoveredWatches
@@ -187,8 +190,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun previewChime(state: WatchAlarmState) {
-        ble.previewAlarmChime(state)
-        emitMessage("Playing chime preview on watch")
+        if (state.chimeId == AlarmCodec.EVANGELION_CHIME_ID) {
+            chimePlayer.playEvangelionIntro()
+            emitMessage("Playing Cruel Angel's Thesis on phone (watch buzzer uses built-in Chime #1)")
+        } else {
+            chimePlayer.stop()
+            ble.previewAlarmChime(state)
+            emitMessage("Playing chime preview on watch")
+        }
+    }
+
+    override fun onCleared() {
+        chimePlayer.stop()
+        super.onCleared()
     }
 
     fun pushTimers(state: WatchTimersState, mode: TimerStartMode) {

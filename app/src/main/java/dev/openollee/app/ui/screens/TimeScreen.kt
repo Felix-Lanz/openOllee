@@ -206,18 +206,26 @@ private fun AlarmsTab(vm: MainViewModel) {
                         }
                     }
 
+                    if (alarm.chimeId == AlarmCodec.EVANGELION_CHIME_ID) {
+                        Text(
+                            "Plays \"A Cruel Angel's Thesis\" (piezo synth) on the phone. Watch firmware plays its built-in Chime #1 since custom melodies cannot be uploaded over BLE.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedButton(
                             onClick = { vm.previewChime(alarm) },
-                            enabled = vm.ble.isConnected(),
+                            enabled = vm.ble.isConnected() || alarm.chimeId == AlarmCodec.EVANGELION_CHIME_ID,
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(Icons.Default.VolumeUp, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Test Chime")
+                            Text(if (alarm.chimeId == AlarmCodec.EVANGELION_CHIME_ID) "Play Eva Intro" else "Test Chime")
                         }
                         Button(
                             onClick = { vm.pushAlarm(alarm) },
