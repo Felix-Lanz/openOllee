@@ -21,11 +21,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class OlleeForegroundService : Service() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -57,19 +59,23 @@ class OlleeForegroundService : Service() {
         registerReceiver(bluetoothReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
 
         val ble = OpenOlleeApp.from(applicationContext).bleManager
+        val nm = getSystemService(NotificationManager::class.java)
         scope.launch {
-            ble.watchState.collect { state ->
-                val text = buildString {
-                    append(state.connectedName ?: "Ollee Watch")
-                    append(" • ")
-                    append(state.connectionState.label)
-                    state.deviceInfo?.batteryPercent?.let { pct ->
-                        append(" • $pct%")
+            ble.watchState
+                .map { state ->
+                    buildString {
+                        append(state.connectedName ?: "Ollee Watch")
+                        append(" • ")
+                        append(state.connectionState.label)
+                        state.deviceInfo?.batteryPercent?.let { pct ->
+                            append(" • $pct%")
+                        }
                     }
                 }
-                val nm = getSystemService(NotificationManager::class.java)
-                nm?.notify(NOTIFICATION_ID, buildNotification(text))
-            }
+                .distinctUntilChanged()
+                .collect { text ->
+                    nm?.notify(NOTIFICATION_ID, buildNotification(text))
+                }
         }
     }
 

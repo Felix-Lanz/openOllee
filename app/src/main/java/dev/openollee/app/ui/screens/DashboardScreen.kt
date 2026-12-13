@@ -73,10 +73,9 @@ import dev.openollee.app.ui.theme.EvaWatchTelemetryDeck
 import dev.openollee.app.ui.theme.LcdBezel
 import dev.openollee.app.ui.theme.LcdScreenBg
 import dev.openollee.app.ui.theme.LcdScreenInk
+import dev.openollee.app.ui.theme.LiveClockDigits
 import dev.openollee.app.ui.theme.LocalAppDesignTheme
-import kotlinx.coroutines.delay
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -85,7 +84,6 @@ fun DashboardScreen(
     onRequestBlePermissions: () -> Unit,
 ) {
     val watch by vm.watchState.collectAsState()
-    val discovered by vm.discoveredWatches.collectAsState()
     val prefs by vm.userPrefs.collectAsState()
     val weather by vm.weather.collectAsState()
     val weatherLoading by vm.weatherLoading.collectAsState()
@@ -337,6 +335,7 @@ fun DashboardScreen(
     }
 
     if (showScanSheet) {
+        val discovered by vm.discoveredWatches.collectAsState()
         ModalBottomSheet(
             onDismissRequest = {
                 vm.ble.stopScan()
@@ -435,14 +434,6 @@ private fun RetroWatchPreviewCard(
     onReconnectClick: () -> Unit,
     onDisconnectClick: () -> Unit,
 ) {
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(1_000L)
-        }
-    }
-
     val backlightTint = watch.watchConfig.backlightColorArgb?.let { Color(it) }
         ?: MaterialTheme.colorScheme.primary
     val isConnected = watch.connectionState == BleConnectionState.CONNECTED
@@ -450,13 +441,14 @@ private fun RetroWatchPreviewCard(
     if (LocalAppDesignTheme.current.isEvangelion) {
         EvaWatchTelemetryDeck(
             watch = watch,
-            now = now,
             onPairClick = onPairClick,
             onReconnectClick = onReconnectClick,
             onDisconnectClick = onDisconnectClick,
         )
         return
     }
+
+    val today = remember { LocalDate.now() }
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -531,14 +523,14 @@ private fun RetroWatchPreviewCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        val dayIndex = (now.dayOfWeek.value - 1).coerceIn(0, 6)
+                        val dayIndex = (today.dayOfWeek.value - 1).coerceIn(0, 6)
                         val weekdayCell = if (watch.weekdayWorldTime.badgeCount > 0) {
                             WeekdayWorldTimeCodec.formatBadgeCell(watch.weekdayWorldTime.badgeCount)
                         } else {
                             watch.weekdayWorldTime.weekdayLabels.getOrElse(dayIndex) { "MO" }
                         }
                         Text(
-                            "$weekdayCell  ${now.dayOfMonth.toString().padStart(2, ' ')}",
+                            "$weekdayCell  ${today.dayOfMonth.toString().padStart(2, ' ')}",
                             color = LcdScreenInk,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
@@ -553,11 +545,8 @@ private fun RetroWatchPreviewCard(
                         )
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        now.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
+                    LiveClockDigits(
                         color = LcdScreenInk,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 38.sp,
                         letterSpacing = 2.sp,
                     )

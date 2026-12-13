@@ -56,6 +56,8 @@ import dev.openollee.app.ui.theme.EvaHazardStripe
 import dev.openollee.app.ui.theme.EvaStatusBadge
 import dev.openollee.app.ui.theme.LocalAppDesignTheme
 import dev.openollee.app.ui.theme.OpenOlleeTheme
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 private data class NavTab(val label: String, val evaLabel: String, val icon: ImageVector)
 
@@ -84,7 +86,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun OpenOlleeRoot(vm: MainViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val watch by vm.watchState.collectAsState()
     val designTheme = LocalAppDesignTheme.current
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -165,23 +166,7 @@ private fun OpenOlleeRoot(vm: MainViewModel) {
                         }
                     },
                     actions = {
-                        if (designTheme.isEvangelion) {
-                            val (badgeText, badgeColor) = when (watch.connectionState) {
-                                BleConnectionState.CONNECTED -> "NOMINAL" to MaterialTheme.colorScheme.secondary
-                                BleConnectionState.DISCONNECTED -> "STANDBY" to MaterialTheme.colorScheme.error
-                                else -> "SYNCING" to MaterialTheme.colorScheme.primary
-                            }
-                            EvaStatusBadge(
-                                label = badgeText,
-                                accent = badgeColor,
-                                modifier = Modifier.padding(end = 14.dp),
-                            )
-                        } else {
-                            Text(
-                                text = watch.connectionState.label,
-                                modifier = Modifier.padding(end = 16.dp),
-                            )
-                        }
+                        TopBarConnectionStatus(vm = vm, isEvangelion = designTheme.isEvangelion)
                     },
                 )
                 if (designTheme.isEvangelion) {
@@ -231,5 +216,33 @@ private fun OpenOlleeRoot(vm: MainViewModel) {
                 4 -> SettingsAndLabScreen(vm = vm)
             }
         }
+    }
+}
+
+@Composable
+private fun TopBarConnectionStatus(
+    vm: MainViewModel,
+    isEvangelion: Boolean,
+) {
+    val connectionState by remember(vm) {
+        vm.watchState.map { it.connectionState }.distinctUntilChanged()
+    }.collectAsState(initial = vm.watchState.value.connectionState)
+
+    if (isEvangelion) {
+        val (badgeText, badgeColor) = when (connectionState) {
+            BleConnectionState.CONNECTED -> "NOMINAL" to MaterialTheme.colorScheme.secondary
+            BleConnectionState.DISCONNECTED -> "STANDBY" to MaterialTheme.colorScheme.error
+            else -> "SYNCING" to MaterialTheme.colorScheme.primary
+        }
+        EvaStatusBadge(
+            label = badgeText,
+            accent = badgeColor,
+            modifier = Modifier.padding(end = 14.dp),
+        )
+    } else {
+        Text(
+            text = connectionState.label,
+            modifier = Modifier.padding(end = 16.dp),
+        )
     }
 }

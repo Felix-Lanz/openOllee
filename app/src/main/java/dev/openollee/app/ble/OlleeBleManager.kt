@@ -138,6 +138,7 @@ class OlleeBleManager(
         _discoveredWatches.value = emptyList()
         val scanner = bluetoothAdapter?.bluetoothLeScanner ?: return
         val seen = linkedMapOf<String, DiscoveredWatch>()
+        var lastEmitMs = 0L
 
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -150,6 +151,7 @@ class OlleeBleManager(
 
                 if (!showAllDevicesInScan && !likelyOllee && !advertisesNus) return
 
+                val isNew = !seen.containsKey(device.address)
                 val entry = DiscoveredWatch(
                     address = device.address,
                     name = rawName.ifBlank { "Unnamed BLE Device" },
@@ -158,11 +160,15 @@ class OlleeBleManager(
                     advertisesNus = advertisesNus,
                 )
                 seen[entry.address] = entry
-                _discoveredWatches.value = seen.values.sortedWith(
-                    compareByDescending<DiscoveredWatch> { it.isLikelyOllee }
-                        .thenByDescending { it.advertisesNus }
-                        .thenByDescending { it.rssi },
-                )
+                val nowMs = android.os.SystemClock.uptimeMillis()
+                if (isNew || nowMs - lastEmitMs >= 350L) {
+                    lastEmitMs = nowMs
+                    _discoveredWatches.value = seen.values.sortedWith(
+                        compareByDescending<DiscoveredWatch> { it.isLikelyOllee }
+                            .thenByDescending { it.advertisesNus }
+                            .thenByDescending { it.rssi },
+                    )
+                }
             }
 
             override fun onScanFailed(errorCode: Int) {

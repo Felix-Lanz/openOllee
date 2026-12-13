@@ -24,6 +24,7 @@ import dev.openollee.app.protocol.WatchAlarmState
 import dev.openollee.app.protocol.WatchConfigState
 import dev.openollee.app.protocol.WatchFacesTable
 import dev.openollee.app.protocol.WatchTimersState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as OpenOlleeApp
@@ -64,7 +66,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hcGranted = MutableStateFlow(false)
     val hcGranted: StateFlow<Boolean> = _hcGranted.asStateFlow()
 
-    private val _hcAvailability = MutableStateFlow(healthConnect.checkAvailability())
+    private val _hcAvailability = MutableStateFlow(HealthConnectAvailability.UNAVAILABLE)
     val hcAvailability: StateFlow<HealthConnectAvailability> = _hcAvailability.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -79,9 +81,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshHealthConnectStatus() {
-        _hcAvailability.value = healthConnect.checkAvailability()
         viewModelScope.launch {
-            _hcGranted.value = healthConnect.hasPermissions()
+            val availability = withContext(Dispatchers.IO) { healthConnect.checkAvailability() }
+            _hcAvailability.value = availability
+            _hcGranted.value = if (availability == HealthConnectAvailability.AVAILABLE) {
+                withContext(Dispatchers.IO) { healthConnect.hasPermissions() }
+            } else {
+                false
+            }
         }
     }
 
@@ -201,7 +208,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        chimePlayer.stop()
+        chimePlayer.release()
         super.onCleared()
     }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -366,80 +367,82 @@ private fun TimersTab(vm: MainViewModel) {
             }
         }
 
-        // 10-Slot Interval Timer Editor
+        // 10-Slot Interval Timer Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("10 Interval Slots", style = MaterialTheme.typography.titleMedium)
+                Button(
+                    onClick = { vm.pushTimers(buildCurrentState(), TimerStartMode.START_INTERVAL) },
+                    enabled = vm.ble.isConnected(),
+                ) {
+                    Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Start Interval")
+                }
+            }
+        }
+
+        // Lazy per-slot items (avoids composing 20 OutlinedTextFields at once)
+        itemsIndexed(slotDurations, key = { idx, _ -> "slot_$idx" }) { idx, sec ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("#${idx + 1}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(26.dp))
+                OutlinedTextField(
+                    value = slotLabels[idx],
+                    onValueChange = { txt ->
+                        slotLabels = slotLabels.toMutableList().also { it[idx] = txt }
+                    },
+                    label = { Text("Label") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1.3f),
+                )
+                OutlinedTextField(
+                    value = if (sec == 0) "" else sec.toString(),
+                    onValueChange = { raw ->
+                        val parsed = raw.filter(Char::isDigit).toIntOrNull() ?: 0
+                        slotDurations = slotDurations.toMutableList().also { it[idx] = parsed }
+                    },
+                    label = { Text("Sec") },
+                    singleLine = true,
+                    modifier = Modifier.weight(0.9f),
+                )
+            }
+        }
+
+        // Save as local preset
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = presetName,
+                        onValueChange = { presetName = it },
+                        label = { Text("Preset name (e.g. Pomodoro / HIIT)") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            vm.saveTimerPreset(presetName, buildCurrentState(), slotLabels)
+                            presetName = ""
+                        },
                     ) {
-                        Text("10 Interval Slots", style = MaterialTheme.typography.titleMedium)
-                        Button(
-                            onClick = { vm.pushTimers(buildCurrentState(), TimerStartMode.START_INTERVAL) },
-                            enabled = vm.ble.isConnected(),
-                        ) {
-                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Start Interval")
-                        }
-                    }
-
-                    slotDurations.forEachIndexed { idx, sec ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text("#${idx + 1}", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(26.dp))
-                            OutlinedTextField(
-                                value = slotLabels[idx],
-                                onValueChange = { txt ->
-                                    slotLabels = slotLabels.toMutableList().also { it[idx] = txt }
-                                },
-                                label = { Text("Label") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1.3f),
-                            )
-                            OutlinedTextField(
-                                value = if (sec == 0) "" else sec.toString(),
-                                onValueChange = { raw ->
-                                    val parsed = raw.filter(Char::isDigit).toIntOrNull() ?: 0
-                                    slotDurations = slotDurations.toMutableList().also { it[idx] = parsed }
-                                },
-                                label = { Text("Sec") },
-                                singleLine = true,
-                                modifier = Modifier.weight(0.9f),
-                            )
-                        }
-                    }
-
-                    // Save as local preset
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = presetName,
-                            onValueChange = { presetName = it },
-                            label = { Text("Preset name (e.g. Pomodoro / HIIT)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        FilledTonalButton(
-                            onClick = {
-                                vm.saveTimerPreset(presetName, buildCurrentState(), slotLabels)
-                                presetName = ""
-                            },
-                        ) {
-                            Icon(Icons.Default.Save, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Save")
-                        }
+                        Icon(Icons.Default.Save, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Save")
                     }
                 }
             }

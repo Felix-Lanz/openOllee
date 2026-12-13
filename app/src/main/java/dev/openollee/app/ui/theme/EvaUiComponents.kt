@@ -19,26 +19,64 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.openollee.app.ble.BleConnectionState
 import dev.openollee.app.ble.WatchLiveState
 import dev.openollee.app.protocol.WeekdayWorldTimeCodec
-import java.time.LocalDateTime
+import kotlinx.coroutines.delay
+import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+private val CLOCK_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+
 /**
- * Diagonal NERV-style caution stripe bar inspired by Evangelion UI (ff.bio/ui/evangelion).
+ * Isolated 1-second clock text leaf so ticking seconds never recomposes the surrounding card.
+ */
+@Composable
+fun LiveClockDigits(
+    color: Color,
+    fontSize: TextUnit = 38.sp,
+    letterSpacing: TextUnit = 2.sp,
+) {
+    var timeText by remember { mutableStateOf(LocalTime.now().format(CLOCK_TIME_FORMATTER)) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = LocalTime.now()
+            timeText = now.format(CLOCK_TIME_FORMATTER)
+            val delayMs = (1_000L - (now.nano / 1_000_000L)).coerceIn(50L, 1_000L)
+            delay(delayMs)
+        }
+    }
+    Text(
+        text = timeText,
+        color = color,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = fontSize,
+        letterSpacing = letterSpacing,
+    )
+}
+
+/**
+ * Zero-allocation diagonal NERV-style caution stripe bar inspired by Evangelion UI (ff.bio/ui/evangelion).
  */
 @Composable
 fun EvaHazardStripe(
@@ -49,21 +87,21 @@ fun EvaHazardStripe(
     backgroundColor: Color = MaterialTheme.colorScheme.background,
 ) {
     Canvas(modifier = modifier) {
-        drawRect(color = backgroundColor)
-        val stripeWidth = 10.dp.toPx()
-        val step = stripeWidth * 2f
-        val h = size.height
-        var x = -h
-        while (x < size.width + h) {
-            val path = Path().apply {
-                moveTo(x, h)
-                lineTo(x + h, 0f)
-                lineTo(x + h + stripeWidth, 0f)
-                lineTo(x + stripeWidth, h)
-                close()
+        clipRect {
+            drawRect(color = backgroundColor)
+            val stripeWidth = 8.dp.toPx()
+            val step = stripeWidth * 2.2f
+            val h = size.height
+            var x = -h
+            while (x < size.width + h) {
+                drawLine(
+                    color = stripeColor,
+                    start = Offset(x, h + 2f),
+                    end = Offset(x + h + 4f, -2f),
+                    strokeWidth = stripeWidth,
+                )
+                x += step
             }
-            drawPath(path = path, color = stripeColor)
-            x += step
         }
     }
 }
@@ -108,7 +146,6 @@ fun EvaStatusBadge(
 @Composable
 fun EvaWatchTelemetryDeck(
     watch: WatchLiveState,
-    now: LocalDateTime,
     onPairClick: () -> Unit,
     onReconnectClick: () -> Unit,
     onDisconnectClick: () -> Unit,
@@ -131,7 +168,8 @@ fun EvaWatchTelemetryDeck(
         BleConnectionState.DISCONNECTED -> "STANDBY" to alert
     }
 
-    val dayIndex = (now.dayOfWeek.value - 1).coerceIn(0, 6)
+    val today = remember { LocalDate.now() }
+    val dayIndex = (today.dayOfWeek.value - 1).coerceIn(0, 6)
     val weekdayCell = if (watch.weekdayWorldTime.badgeCount > 0) {
         WeekdayWorldTimeCodec.formatBadgeCell(watch.weekdayWorldTime.badgeCount)
     } else {
@@ -183,14 +221,14 @@ fun EvaWatchTelemetryDeck(
                 EvaStatusBadge(label = statusTag, accent = statusColor)
             }
 
-            // CRT telemetry screen with subtle scanlines
+            // CRT telemetry screen with lightweight scanlines
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(bg, RectangleShape)
                     .border(1.dp, accent.copy(alpha = 0.65f), RectangleShape)
                     .drawBehind {
-                        val step = 4.dp.toPx()
+                        val step = 6.dp.toPx()
                         var y = step
                         while (y < size.height) {
                             drawLine(
@@ -210,7 +248,7 @@ fun EvaWatchTelemetryDeck(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "DAY:$weekdayCell // ${now.dayOfMonth.toString().padStart(2, '0')}",
+                            text = "DAY:$weekdayCell // ${today.dayOfMonth.toString().padStart(2, '0')}",
                             color = accent,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
@@ -227,11 +265,8 @@ fun EvaWatchTelemetryDeck(
                         )
                     }
 
-                    Text(
-                        text = now.format(DateTimeFormatter.ofPattern("HH:mm:ss")),
+                    LiveClockDigits(
                         color = accent,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.ExtraBold,
                         fontSize = 38.sp,
                         letterSpacing = 3.sp,
                     )
@@ -268,7 +303,7 @@ fun EvaWatchTelemetryDeck(
                 }
             }
 
-            // Segmented power/synchro bar when battery info is available
+            // Segmented power/synchro bar drawn in a single Canvas (replaces 16 Box composables)
             watch.deviceInfo?.batteryPercent?.let { pct ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -282,23 +317,26 @@ fun EvaWatchTelemetryDeck(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    Canvas(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(7.dp),
                     ) {
-                        val litSegments = ((pct / 100f) * 16).toInt().coerceIn(0, 16)
-                        for (i in 0 until 16) {
+                        val segments = 16
+                        val gap = 2.dp.toPx()
+                        val segW = (size.width - gap * (segments - 1)) / segments
+                        val litSegments = ((pct / 100f) * segments).toInt().coerceIn(0, segments)
+                        for (i in 0 until segments) {
                             val segColor = when {
                                 i >= litSegments -> accent.copy(alpha = 0.14f)
                                 i < 3 -> alert
                                 i < 8 -> accent
                                 else -> mint
                             }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(7.dp)
-                                    .background(segColor, RectangleShape),
+                            drawRect(
+                                color = segColor,
+                                topLeft = Offset(i * (segW + gap), 0f),
+                                size = androidx.compose.ui.geometry.Size(segW, size.height),
                             )
                         }
                     }
@@ -365,16 +403,12 @@ private fun Modifier.evaCornerBrackets(
     val stroke = strokeWidth.toPx()
     val w = size.width
     val h = size.height
-    // Top-left
     drawLine(color, Offset(0f, 0f), Offset(len, 0f), stroke)
     drawLine(color, Offset(0f, 0f), Offset(0f, len), stroke)
-    // Top-right
     drawLine(color, Offset(w - len, 0f), Offset(w, 0f), stroke)
     drawLine(color, Offset(w, 0f), Offset(w, len), stroke)
-    // Bottom-left
     drawLine(color, Offset(0f, h), Offset(len, h), stroke)
     drawLine(color, Offset(0f, h - len), Offset(0f, h), stroke)
-    // Bottom-right
     drawLine(color, Offset(w - len, h), Offset(w, h), stroke)
     drawLine(color, Offset(w, h - len), Offset(w, h), stroke)
 }

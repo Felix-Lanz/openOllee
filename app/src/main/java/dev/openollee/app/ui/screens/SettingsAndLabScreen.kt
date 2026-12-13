@@ -397,7 +397,7 @@ private fun WatchSettingsTab(vm: MainViewModel) {
 private fun PrivacyAndAlertsTab(vm: MainViewModel) {
     val context = LocalContext.current
     val prefs by vm.userPrefs.collectAsState()
-    val notifGranted = OlleeNotificationListener.isPermissionGranted(context)
+    val notifGranted = remember(context) { OlleeNotificationListener.isPermissionGranted(context) }
 
     var latInput by remember(prefs.manualLatitude) { mutableStateOf(prefs.manualLatitude.toString()) }
     var lonInput by remember(prefs.manualLongitude) { mutableStateOf(prefs.manualLongitude.toString()) }
