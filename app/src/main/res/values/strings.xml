@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenOllee</string>
+    <string name="notification_listener_label">OpenOllee Watch Alerts</string>
+    <string name="ble_service_channel_name">Watch Connection</string>
+    <string name="ble_service_channel_desc">Persistent Bluetooth LE connection to your Ollee Watch</string>
+</resources>
