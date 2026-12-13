@@ -59,7 +59,6 @@ data class WatchLiveState(
     val connectedName: String? = null,
     val statusMessage: String = "Ready to pair",
     val deviceInfo: WatchDeviceInfo? = null,
-    val ambientTemp: String? = null,
     val alarmState: WatchAlarmState = WatchAlarmState(),
     val alarmLoadedFromWatch: Boolean = false,
     val timersState: WatchTimersState = WatchTimersState(),

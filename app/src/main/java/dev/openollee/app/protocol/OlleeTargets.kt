@@ -24,6 +24,8 @@ object OlleeTargets {
     const val RESPONSE_OFFSET: Int = 0x20
 
     // Hardware-verified request targets
+    /** DANGEROUS: reboots STM32WB55 into OTA bootloader ('boot' screen). Blocked in Protocol Inspector. */
+    const val ENTER_BOOTLOADER: Int = 0x21
     const val SET_CLOCK: Int = 0x23
     const val SET_ALARM: Int = 0x25
     const val SET_TIMERS: Int = 0x26
@@ -33,7 +35,7 @@ object OlleeTargets {
     const val GET_ALARM: Int = 0x2B
     const val GET_TIMERS: Int = 0x2C
     const val COMMIT_ACTIVITY: Int = 0x2D
-    const val GET_AMBIENT_TEMP: Int = 0x2E
+    const val GET_NAME_TAG: Int = 0x2E
     const val SET_NAME_TAG: Int = 0x2F
     const val GET_CONFIG: Int = 0x32
     const val SET_CONFIG: Int = 0x33
@@ -46,6 +48,7 @@ object OlleeTargets {
     fun responseTarget(requestTarget: Int): Int = (requestTarget + RESPONSE_OFFSET) and 0xFF
 
     fun describeTarget(target: Int): String = when (target and 0xFF) {
+        ENTER_BOOTLOADER -> "ENTER_BOOTLOADER (0x21) [DANGEROUS]"
         SET_CLOCK -> "SET_CLOCK (0x23)"
         SET_CLOCK + RESPONSE_OFFSET -> "ACK_SET_CLOCK (0x43)"
         SET_ALARM -> "SET_ALARM (0x25)"
@@ -64,8 +67,8 @@ object OlleeTargets {
         GET_TIMERS + RESPONSE_OFFSET -> "TIMERS_DATA (0x4C)"
         COMMIT_ACTIVITY -> "COMMIT_ACTIVITY (0x2D)"
         COMMIT_ACTIVITY + RESPONSE_OFFSET -> "ACK_COMMIT_ACTIVITY (0x4D)"
-        GET_AMBIENT_TEMP -> "GET_AMBIENT_TEMP (0x2E)"
-        GET_AMBIENT_TEMP + RESPONSE_OFFSET -> "AMBIENT_TEMP (0x4E)"
+        GET_NAME_TAG -> "GET_NAME_TAG (0x2E)"
+        GET_NAME_TAG + RESPONSE_OFFSET -> "NAME_TAG_DATA (0x4E)"
         SET_NAME_TAG -> "SET_NAME_TAG (0x2F)"
         SET_NAME_TAG + RESPONSE_OFFSET -> "ACK_NAME_TAG (0x4F)"
         GET_CONFIG -> "GET_CONFIG (0x32)"

@@ -61,13 +61,24 @@ object TimerCodec {
         startMode: TimerStartMode = TimerStartMode.SAVE,
     ): ByteArray = OlleeFrameCodec.encode(OlleeTargets.SET_TIMERS, encodePayload(state, startMode))
 
-    fun parseReadback(payload: ByteArray): WatchTimersState? {
+    /**
+     * Parses `0x4C` (`GET_TIMERS`) readback.
+     * Hardware firmware (`00.01.11`) returns only the 4-byte quick-timer header (`[h, m, s, 0]`)
+     * without the 10 interval slots; when those bytes are absent, [preserveSlots] keeps the
+     * app's existing interval slot configuration intact instead of wiping it to zeros.
+     */
+    fun parseReadback(
+        payload: ByteArray,
+        preserveSlots: List<Int> = List(WatchTimersState.SLOT_COUNT) { 0 },
+    ): WatchTimersState? {
         if (payload.size < HEADER_LEN) return null
         val quickSec = ((payload[0].toInt() and 0xFF) * 3600) +
             ((payload[1].toInt() and 0xFF) * 60) +
             (payload[2].toInt() and 0xFF)
 
-        val slots = MutableList(WatchTimersState.SLOT_COUNT) { 0 }
+        val slots = MutableList(WatchTimersState.SLOT_COUNT) { idx ->
+            preserveSlots.getOrElse(idx) { 0 }
+        }
         for (i in 0 until WatchTimersState.SLOT_COUNT) {
             val base = HEADER_LEN + i * 4
             if (base + 4 <= payload.size) {

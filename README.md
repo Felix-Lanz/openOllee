@@ -18,17 +18,16 @@ Communicates directly over the watch's Nordic UART Service (`6e400001-b5a3-f393-
 | Daily Alarm, Hourly Chime & Live Preview | `0x2B` / `0x25` | Days, snooze, melody selector, `playNow` chime test, 24h chime mask |
 | Quick & 10-Slot Interval Timers | `0x2C` / `0x26` | Save / Start Single / Start Interval + local Room preset library |
 | World Time & Weekday/Badge Register | `0x35` / `0x34` | Unified composer prevents badge updates from resetting World Time |
-| 6-Char Name Tag | `0x2F` | Customizable nameplate + optional Open-Meteo temp push |
+| 6-Char Name Tag | `0x2E` / `0x2F` | Read & write 6-char nameplate + optional Open-Meteo temp push |
 | Device Settings & RGB Backlight | `0x32` / `0x33` | RMW auto-sleep timeout, `FF RR GG BB` color picker, raw 32-bit mask |
 | Remote Watch Controls & Alert Flash | `0x38` | Backlight flash, Clock, Name Tag, Alarm, Steps triggers |
-| Onboard Ambient Temperature Read-Back | `0x2E` → `0x4E` | Displays watch sensor readout |
 | Activity Step Drain & Health Connect | `0x27` / `0x28` / `0x2D` | Safe persist-before-commit into Room + local Health Connect sync + CSV export |
 | Forge Custom Watchface Bridge | `C6FB0001-...` | `Q`/`H` handshake detection + raw 20-byte ASCII frame sender |
 | BLE Protocol Inspector & Hex Console | Any `0x00..0xFF` | Live TX/RX frame log, CRC check, quick target probe, log export |
 
 ### Not Implemented (Undocumented / Unsafe)
-- **OTA Firmware Flashing** is omitted intentionally to avoid STM32WB55 bootloader brick risks.
-- **Official Weather/Tide/Databank/Event BLE targets** are not yet publicly documented; use the built-in **BLE Protocol Inspector** to probe/capture them on your own watch.
+- **OTA Firmware Flashing (`0x21`)** is omitted and blocked in the Protocol Inspector to avoid entering the STM32WB55 bootloader (`boot` screen) or bricking the watch.
+- **Official Weather/Tide/Databank/Multi-Alarm BLE targets** are not yet publicly documented; use the built-in **BLE Protocol Inspector** or the PC debugger in [tools/README.md](tools/README.md) to test features directly from a computer.
 
 ## Building & Testing
 

@@ -179,11 +179,18 @@ class FrameStreamAssembler {
             }
 
             val frameBytes = buf.copyOfRange(0, totalBytes)
-            compact(totalBytes)
             val parsed = OlleeFrameCodec.parseSingleFrame(frameBytes)
-            if (parsed != null) {
+            if (parsed != null && parsed.crcValid) {
+                compact(totalBytes)
                 return parsed
             }
+            if (parsed != null) {
+                // Frame failed CRC (e.g. truncated frame followed by next valid frame).
+                // Only drop the 4-byte header so any embedded next `00 ?? AA 55` frame is recovered.
+                compact(4)
+                return parsed
+            }
+            compact(1)
         }
         return null
     }

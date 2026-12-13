@@ -37,7 +37,10 @@ enum class KnownWatchFace(
     GAME_PING(0x0F, "Ping", "Retro keep-up arcade game", WatchFaceCategory.GAMES),
     GAME_BLACKJACK(0x10, "Blackjack", "Classic 21 card game", WatchFaceCategory.GAMES),
     SUNRISE_SUNSET(0x11, "Sun & Moon", "Local sunrise, sunset & moon phase", WatchFaceCategory.OUTDOOR),
-    GAME_POKER(0x12, "Poker", "5-card draw video poker", WatchFaceCategory.GAMES);
+    GAME_POKER(0x12, "Poker", "5-card draw video poker", WatchFaceCategory.GAMES),
+    MULTI_ALARM(0x13, "Multi-Alarm", "5-slot daily multi-alarm", WatchFaceCategory.TIME),
+    WEATHER(0x14, "Weather", "Local hourly & multi-day weather forecast", WatchFaceCategory.OUTDOOR),
+    DATABANK(0x15, "Databank", "On-watch text notes & databank entries", WatchFaceCategory.OUTDOOR);
 
     companion object {
         fun byId(id: Int): KnownWatchFace? = entries.firstOrNull { it.id == id }

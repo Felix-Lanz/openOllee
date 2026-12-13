@@ -37,7 +37,8 @@ object ActivityRecordsCodec {
 }
 
 /**
- * Name Tag codec (`0x2F`): up to 6 printable ASCII characters shown by holding ALARM on Clock face.
+ * Name Tag codec (`0x2E` read -> `0x4E`, `0x2F` write -> `0x4F`):
+ * up to 6 printable ASCII characters shown by holding ALARM on Clock face.
  */
 object NameTagCodec {
     const val MAX_LENGTH = 6
@@ -50,6 +51,13 @@ object NameTagCodec {
     fun buildWriteFrame(text: String, padToSix: Boolean = true): ByteArray {
         val clean = sanitize(text, padToSix)
         return OlleeFrameCodec.encode(OlleeTargets.SET_NAME_TAG, clean.toByteArray(Charsets.US_ASCII))
+    }
+
+    fun parseReadback(payload: ByteArray): String? {
+        if (payload.isEmpty()) return null
+        val text = payload.toString(Charsets.US_ASCII)
+        val clean = sanitize(text, padToSix = true)
+        return clean.takeIf { it.isNotBlank() }
     }
 }
 

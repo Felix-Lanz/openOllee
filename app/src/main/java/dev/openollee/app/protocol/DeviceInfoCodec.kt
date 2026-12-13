@@ -3,7 +3,7 @@ package dev.openollee.app.protocol
 import kotlin.math.roundToInt
 
 /**
- * Decodes `0x4A` (reply to `0x2A` GET_VERSION) and `0x4E` (reply to `0x2E` GET_AMBIENT_TEMP).
+ * Decodes `0x4A` (reply to `0x2A` GET_VERSION).
  */
 data class WatchDeviceInfo(
     val hardwareVersion: String?,
@@ -42,12 +42,6 @@ object DeviceInfoCodec {
             firmwareVersion = fw,
             batteryMillivolts = mv,
         )
-    }
-
-    fun parseAmbientTemp(payload: ByteArray): String? {
-        if (payload.isEmpty()) return null
-        val text = payload.toString(Charsets.US_ASCII).trim()
-        return text.ifEmpty { null }
     }
 
     private fun extractAscii(bytes: ByteArray, offset: Int, len: Int): String? {

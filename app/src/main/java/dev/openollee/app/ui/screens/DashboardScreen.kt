@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -181,7 +180,7 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Name Tag (0x2F)", style = MaterialTheme.typography.titleMedium)
+                    Text("Name Tag (0x2E / 0x2F)", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "6 ASCII characters shown on the watch when holding ALARM on the Clock face.",
                         style = MaterialTheme.typography.bodySmall,
@@ -559,18 +558,6 @@ private fun RetroWatchPreviewCard(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
                         )
-                        watch.ambientTemp?.let { temp ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Thermostat, null, tint = LcdScreenInk, modifier = Modifier.size(14.dp))
-                                Text(
-                                    temp,
-                                    color = LcdScreenInk,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
                     }
                 }
             }

@@ -286,7 +286,7 @@ class OlleeBleManager(
         sendTargetRead(OlleeTargets.GET_CONFIG)
         sendTargetRead(OlleeTargets.GET_WEEKDAYS_WORLD_TIME)
         sendTargetRead(OlleeTargets.GET_FACES)
-        sendTargetRead(OlleeTargets.GET_AMBIENT_TEMP)
+        sendTargetRead(OlleeTargets.GET_NAME_TAG)
     }
 
     fun syncClockAndLocation() {
@@ -475,12 +475,20 @@ class OlleeBleManager(
 
     fun sendTargetRead(target: Int) {
         if (!isConnected()) return
+        if ((target and 0xFF) == OlleeTargets.ENTER_BOOTLOADER) {
+            appendInfo("Blocked 0x21 (ENTER_BOOTLOADER) to prevent entering OTA 'boot' mode")
+            return
+        }
         val frame = OlleeFrameCodec.encodeRead(target)
         enqueueFramedPacket(target, frame, "Read ${OlleeTargets.describeTarget(target)}")
     }
 
     fun sendRawTargetWrite(target: Int, payload: ByteArray) {
         if (!isConnected()) return
+        if ((target and 0xFF) == OlleeTargets.ENTER_BOOTLOADER) {
+            appendInfo("Blocked 0x21 (ENTER_BOOTLOADER) to prevent entering OTA 'boot' mode")
+            return
+        }
         val frame = OlleeFrameCodec.encode(target, payload)
         enqueueFramedPacket(target, frame, "Raw write ${OlleeTargets.describeTarget(target)} (${payload.size}B)")
     }
@@ -619,7 +627,7 @@ class OlleeBleManager(
             sendTargetRead(OlleeTargets.GET_CONFIG)
             sendTargetRead(OlleeTargets.GET_WEEKDAYS_WORLD_TIME)
             sendTargetRead(OlleeTargets.GET_FACES)
-            sendTargetRead(OlleeTargets.GET_AMBIENT_TEMP)
+            sendTargetRead(OlleeTargets.GET_NAME_TAG)
             if (forgePresent && forgeTxChar != null) {
                 sendForgeHandshake()
             }
@@ -710,9 +718,10 @@ class OlleeBleManager(
                 _watchState.update { it.copy(deviceInfo = info) }
             }
 
-            OlleeTargets.responseTarget(OlleeTargets.GET_AMBIENT_TEMP) -> {
-                val temp = DeviceInfoCodec.parseAmbientTemp(frame.payload)
-                _watchState.update { it.copy(ambientTemp = temp) }
+            OlleeTargets.responseTarget(OlleeTargets.GET_NAME_TAG) -> {
+                NameTagCodec.parseReadback(frame.payload)?.let { tag ->
+                    _watchState.update { it.copy(nameTag = tag) }
+                }
             }
 
             OlleeTargets.responseTarget(OlleeTargets.GET_ALARM) -> {
@@ -722,7 +731,8 @@ class OlleeBleManager(
             }
 
             OlleeTargets.responseTarget(OlleeTargets.GET_TIMERS) -> {
-                TimerCodec.parseReadback(frame.payload)?.let { parsed ->
+                val existingSlots = _watchState.value.timersState.slotDurationsSeconds
+                TimerCodec.parseReadback(frame.payload, preserveSlots = existingSlots)?.let { parsed ->
                     _watchState.update { it.copy(timersState = parsed) }
                 }
             }

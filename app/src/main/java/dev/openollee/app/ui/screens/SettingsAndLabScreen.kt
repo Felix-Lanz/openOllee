@@ -683,6 +683,10 @@ private fun ProtocolInspectorTab(vm: MainViewModel) {
                                 vm.emitMessage("Invalid hex target")
                                 return@Button
                             }
+                            if (target == OlleeTargets.ENTER_BOOTLOADER) {
+                                vm.emitMessage("Blocked 0x21 (enters STM32WB55 OTA bootloader 'boot' screen)")
+                                return@Button
+                            }
                             if (payloadInput.isBlank()) {
                                 vm.ble.sendTargetRead(target)
                             } else if (asciiMode) {

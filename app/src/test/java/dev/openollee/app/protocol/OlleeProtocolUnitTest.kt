@@ -63,6 +63,28 @@ class OlleeProtocolUnitTest {
     }
 
     @Test
+    fun frameStreamAssembler_recoversValidFramesAfterTruncatedFrame() {
+        // Real FW 00.01.11 capture: truncated 20B 0x4B followed by intact 0x4C and 0x43
+        val stream = (
+            "00 26 AA 55 C6 60 02 4B 00 00 01 0C 00 00 00 05 FF FF FF FF " +
+                "00 0A AA 55 F4 E3 02 4C 00 05 00 00 " +
+                "00 06 AA 55 03 CA 02 43"
+            ).parseHexBytes()!!
+        val assembler = FrameStreamAssembler()
+        val frames = assembler.ingest(stream)
+
+        assertEquals(3, frames.size)
+        assertFalse(frames[0].crcValid)
+        assertEquals(0x4B, frames[0].target)
+        assertTrue(frames[1].crcValid)
+        assertEquals(0x4C, frames[1].target)
+        assertArrayEquals(byteArrayOf(0x00, 0x05, 0x00, 0x00), frames[1].payload)
+        assertTrue(frames[2].crcValid)
+        assertEquals(0x43, frames[2].target)
+        assertEquals(0, frames[2].payload.size)
+    }
+
+    @Test
     fun deviceInfoCodec_parsesHardwareFirmwareAndVoltage() {
         val payload = ByteArray(36)
         "01.05.00".toByteArray(Charsets.US_ASCII).copyInto(payload, 8)
@@ -137,6 +159,13 @@ class OlleeProtocolUnitTest {
 
         val roundTrip = TimerCodec.parseReadback(payload)
         assertEquals(state, roundTrip)
+
+        // Real FW 00.01.11 4-byte 0x4C readback preserves previously configured interval slots
+        val shortReadback = byteArrayOf(0x00, 0x05, 0x00, 0x00)
+        val preserved = TimerCodec.parseReadback(shortReadback, preserveSlots = state.slotDurationsSeconds)
+        assertNotNull(preserved)
+        assertEquals(300, preserved!!.quickTimerSeconds)
+        assertEquals(state.slotDurationsSeconds, preserved.slotDurationsSeconds)
     }
 
     @Test
@@ -156,6 +185,11 @@ class OlleeProtocolUnitTest {
         assertEquals(1, steps.slot)
         assertEquals(2, alarm.slot)
         assertEquals(0x04, updated.rawPayload[0].toInt())
+
+        // FW 00.01.11 newly added faces
+        assertEquals(KnownWatchFace.MULTI_ALARM, KnownWatchFace.byId(0x13))
+        assertEquals(KnownWatchFace.WEATHER, KnownWatchFace.byId(0x14))
+        assertEquals(KnownWatchFace.DATABANK, KnownWatchFace.byId(0x15))
     }
 
     @Test
@@ -209,5 +243,8 @@ class OlleeProtocolUnitTest {
         assertEquals("gly", forgeReply.faceId)
         assertEquals("3", forgeReply.faceVersion)
         assertNull(ForgeBridgeCodec.parseHandshakeReply("BAD".toByteArray(Charsets.US_ASCII)))
+
+        // Real FW 00.01.11 0x4E (GET_NAME_TAG) readback
+        assertEquals("OLLEE ", NameTagCodec.parseReadback("OLLEE ".toByteArray(Charsets.US_ASCII)))
     }
 }
